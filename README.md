@@ -1,6 +1,6 @@
 # AI mỗi ngày — Quiz LIVE có bảng xếp hạng
 
-Ứng dụng chọn từ tiếng Anh đúng với bốn phương án A–D bằng bình luận, hiển thị câu trả lời gần đây, cộng điểm tự động và xếp hạng trực tiếp. Giao diện hồng nhung lấy cảm hứng từ video `Download.mp4`; ảnh nền mới được tạo riêng cho app. Ngân hàng từ và hiệu ứng nền kế thừa từ `D:\VIDEO-AI-TIKTOK\quiz-live`; thư mục mẫu không bị sửa.
+Ứng dụng chọn từ tiếng Anh đúng với bốn phương án A–D bằng bình luận, hiển thị câu trả lời gần đây, cộng điểm tự động và xếp hạng trực tiếp. Màn LIVE dùng giao diện xanh navy dark, điểm nhấn cyan, top 1 viền vàng và đáp án đúng xanh ngọc. Ngân hàng từ và hiệu ứng nền kế thừa từ `D:\VIDEO-AI-TIKTOK\quiz-live`; thư mục mẫu không bị sửa.
 
 ## Bắt đầu
 
@@ -32,12 +32,15 @@ Khi lấy dự án từ Git trên máy khác, thư mục `runtime/` và `node_mo
 - Ba phương án sai lấy từ cùng cấp độ, không trùng từ hoặc trùng nghĩa tiếng Việt với phương án đúng. Vị trí đáp án đúng được xáo mỗi câu.
 - Người đúng đầu tiên: **13 điểm**; những người đúng tiếp theo: **10 điểm**. Mỗi tài khoản chỉ được cộng điểm một lần trong mỗi câu.
 - Khi đồng hồ về 0, màn LIVE hiện đáp án ngay và server tiếp tục chấm bình luận cho cùng câu đó đến hết thời gian hiện đáp án. Sau đó chuyển sang câu tiếp theo hoặc tổng kết hiệp. Bình luận trong lúc tổng kết hiện nhãn **muộn**; bình luận khi quiz chưa bắt đầu hoặc đang tạm dừng cũng hiện với lý do tương ứng.
+- Pha hiện đáp án có đồng hồ và thanh thời gian riêng, với nhãn **ĐÁP ÁN · VẪN CHẤM ĐIỂM**. Màn LIVE tự mở đáp án đúng mốc hết giờ ngay cả khi gói trạng thái kế tiếp đến chậm; gói suy nghĩ cũ không làm che lại đáp án. Server vẫn quyết định thời điểm chấm điểm và hẹn giờ chuyển pha độc lập với nhịp cập nhật 200 ms. Nếu đã hết thời gian hiện đáp án mà chưa nhận được câu mới, màn hình giữ đáp án và ghi **ĐANG CHUYỂN CÂU**.
 - Sau câu 15 và thời gian hiện đáp án, popup tổng kết hiển thị **top 3 người chơi của hiệp**, gồm avatar, tên, `@username` và điểm. Hiệp mới tự bắt đầu với bảng điểm mới.
 - Màn tổng kết mặc định hiện **18 giây** với avatar, username và hiệu ứng chúc mừng. Có thể đặt 15–30 giây; đặt 0 để bỏ qua popup.
 - Trang admin có ô gửi bình luận thử để kiểm tra điểm trước khi phát thật. Điểm thử sẽ xuất hiện trên màn hình; bấm **Xóa điểm** để làm sạch.
 - **Bắt đầu / Làm lại** đặt lại bảng điểm. **Dừng** dừng quiz nhưng không tự ngắt kết nối chat.
 
 ## Âm thanh và giọng đọc
+
+Sau khi cập nhật mã nguồn, đóng server cũ rồi mở lại `START_QUIZ.bat`; tải lại màn LIVE / Browser Source để nhận `timeline.js` và giao diện `live-dark.css` mới. Chạy `npm test` để kiểm tra luật chơi, bù trễ, đồng hồ mượt và chuyển đáp án khi gói cập nhật bị chậm.
 
 Nhạc nền chill không lời phát lặp trong lúc chơi. Tiếng báo thời gian vang từ mốc 5 giây, giây cuối nổi bật hơn. Khi có người đầu tiên trả lời đúng hoặc khi mở đáp án, app phát một đoạn chuông ba nốt rõ hơn tiếng bíp cũ. Không có thuyết minh tiếng Việt, kể cả lúc tổng kết top 3. Khi mở đáp án, trình duyệt vẫn phát âm từ tiếng Anh. Font Nunito nằm ngay trong dự án nên không cần tải font khi phát.
 

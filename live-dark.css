@@ -1,0 +1,85 @@
+:root {
+  color-scheme: dark;
+  --text: #edf6ff;
+  --muted: #96afc5;
+  --cyan: #64dcf4;
+  --mint: #85e6be;
+  --gold: #f0d297;
+}
+html, body { background: #040b16; }
+#stage {
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 95% 4%, #17476b88, transparent 43%),
+    radial-gradient(ellipse at -12% 72%, #0c486a55, transparent 42%),
+    linear-gradient(155deg, #071325, #091a2d 48%, #060f1f);
+}
+.brand { border-color: #31516c; background: linear-gradient(135deg, #152e47e6, #0d2037e6); box-shadow: 0 1cqw 3cqw #02081330; }
+.logo { background: linear-gradient(145deg, #6ae3f3, #438de5); color: #061426; box-shadow: 0 0 2cqw #49c5ec26; }
+.brand strong { color: var(--text); }
+.brand small { color: #9ebbd2; }
+.live-pill { border: 1px solid #3b766b; background: #133b36; color: #99edca; }
+.live-pill i { background: #99edca; }
+.live-pill.offline { border-color: #32506b; background: #14283d; color: #a7bcd0; }
+.live-pill.offline i { background: #8ca9c2; }
+.arena-title { color: #a8cee7; }
+.podium-item { border-color: #29465e; background: linear-gradient(155deg, #132b43, #0c1e33); box-shadow: 0 1cqw 3cqw #02081433, inset 0 1px #a4d7ff08; }
+.podium-item.first { border-color: #9a875c; background: radial-gradient(ellipse at 50% 0%, #b2954324, transparent 75%), linear-gradient(155deg, #18344b, #10253c); box-shadow: 0 0 0 .2cqw #e8c88512, 0 1cqw 4cqw #07101e66, inset 0 1px #f5dfab44; }
+.podium-item .name { color: #edf6ff; }
+.podium-item .score { color: #a2bdd2; }
+.podium-item.first .score { color: var(--gold); }
+.podium-avatar, .outro-avatar { border: .25cqw solid #528eb0; background: linear-gradient(145deg, #254a69, #132c45); color: #bcefff; }
+.podium-item.first .podium-avatar, .outro-row.first .outro-avatar { border-color: #d9bd7c; }
+.previous { color: #a7d7e9; }
+.previous strong { color: var(--mint); }
+.card { border-color: #315570; background: linear-gradient(155deg, #122e48, #0c2037 68%); box-shadow: 0 2cqw 6cqw #01061166, inset 0 1px #addef512; }
+.card-head { color: #9cb7cd; }
+.level { color: #92e3f5; }
+.meaning { color: #f2f8ff; text-shadow: none; }
+.prompt { color: var(--muted); }
+.timer-head { color: #a4bed2; }
+.timer-head strong { color: var(--cyan); }
+.track { background: #203b53; }
+.fill { background: linear-gradient(90deg, #3b8fe1, #68dff1); box-shadow: 0 0 1.8cqw #67dced40; }
+.track.answer { background: #173f38; }
+.track.answer .fill { background: linear-gradient(90deg, #30a981, #8be6bf); }
+.timer-head.answer, .timer-head.answer strong { color: #8be6bf; }
+.choice { border-color: #34526b; background: #112940; box-shadow: inset 0 1px #d0edff06; transition: opacity .2s, background .2s, border-color .2s; }
+.choice-label { border: 1px solid #355f7b; background: #1c3e58; color: #99e6fa; }
+.choice-word { color: #e8f3ff; }
+.choice.correct { border-color: #69d5ad; background: #154638; box-shadow: 0 0 0 .2cqw #6fe0b520; }
+.choice.correct .choice-label { border-color: #8ae8c5; background: #88e3bc; color: #09291e; }
+.choice.correct .choice-word { color: #b5f5da; }
+.choice.dim { opacity: .58; }
+.answer-line { color: #aac1d4; }
+.answer-line strong { color: #91edc6; }
+.notice { border: 1px solid #284a65; background: #0d263c; color: #b4dced; box-shadow: 0 .6cqw 2.5cqw #020b1522; }
+.list { border-color: #25445d; background: linear-gradient(155deg, #0f253c, #0b1b2e); box-shadow: 0 1cqw 3cqw #01071122; }
+.list-title { color: #c5e1f5; }
+.list-title small, .list-head, .empty { color: #91adc4; }
+.list-head, .rank-row { grid-template-columns: minmax(0, 1fr) 6cqw 6cqw; }
+.list-head span:nth-child(n+2) { text-align: center; }
+.rank-row { color: #e7f1fc; }
+.rank-row:first-child { background: #233448; color: #f0d297; }
+.rank-points { color: #82ddf2; }
+.rank-row:first-child .rank-points { color: var(--gold); }
+.guess-row { border-bottom-color: #223b52; }
+.guess-name { color: #e7f1fc; }
+.guess-text { color: #9bb8ce; }
+.guess-points { color: #8be6bf; }
+.guess-points.wrong { color: #91adc4; }
+.footer { border-top-color: #26425b; color: #8ca9c0; text-shadow: none; }
+.footer strong { color: #a7d7e9; }
+.overlay { border-color: #39617c; background: radial-gradient(ellipse at 50% 0%, #234d61, transparent 65%), linear-gradient(155deg, #112b43, #091b30); box-shadow: 0 3cqw 12cqw #000914b3; }
+.outro-kicker { color: #9cc8df; }
+.outro-title { color: #f0d297; }
+.outro-row { border-color: #2a4a64; background: #10283e; box-shadow: 0 1cqw 2.5cqw #020a1626; }
+.outro-row.first { border-color: #9a875c; background: #24384a; }
+.outro-name { color: #edf6ff; }
+.outro-username { color: #a2bdd2; }
+.outro-points { color: #8be6bf; }
+.outro-row.first .outro-points { color: #f0d297; }
+.outro-next { color: #a8c9df; }
+.disconnect { border: 1px solid #8c7542; background: #392e1b; color: #f8dda2; }
+.sound-unlock { border: 1px solid #99e9fa; background: linear-gradient(130deg, #7ee0f3, #62bae9); color: #071b2c; font-weight: 900; box-shadow: 0 0 2.5cqw #63d1ed20; }
+.sound-unlock:focus-visible { outline: 2px solid #e1f7ff; outline-offset: 2px; }

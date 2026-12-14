@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "RUN_QUIZ_NODE.bat server.js",
-    "test": "RUN_QUIZ_NODE.bat test.js"
+    "test": "RUN_QUIZ_NODE.bat test.js && RUN_QUIZ_NODE.bat timeline.test.js"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.0",

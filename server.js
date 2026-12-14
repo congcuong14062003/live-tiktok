@@ -134,6 +134,7 @@ const state = {
 };
 let correctThisQuestion = new Set();
 let connection = null, reconnectTimer = null, shouldConnect = false;
+let phaseTimer = null;
 
 function startQuestion(now) {
   state.previous = state.question ? { word: state.question.word, meaning: state.question.meaning, correctOption: state.question.correctOption } : null;
@@ -214,17 +215,32 @@ function leaderboard() {
     .sort((a, b) => b.points - a.points || b.correct - a.correct || a.name.localeCompare(b.name, 'vi')).slice(0, 10);
 }
 function snapshot() {
-  const clock = state.status === 'paused' ? state.pausedAt : Date.now();
+  const now = Date.now();
+  advance(now);
+  const clock = state.status === 'paused' ? state.pausedAt : now;
   const elapsed = (clock - state.phaseStart) / 1000;
   return {
     ...state, scores: undefined, leaderboard: leaderboard(),
     remaining: state.phase === 'idle' ? 0 : Math.max(0, state.phaseDuration - elapsed),
-    duration: state.phaseDuration, total: stats.total, serverNow: Date.now(),
+    duration: state.phaseDuration, total: stats.total, serverNow: now,
   };
+}
+function schedulePhaseTransition() {
+  if (phaseTimer) clearTimeout(phaseTimer);
+  phaseTimer = null;
+  if (!server.listening || state.status !== 'running' || !state.question || state.phaseDuration <= 0) return;
+  const delay = Math.max(1, Math.ceil(state.phaseStart + state.phaseDuration * 1000 - Date.now()));
+  phaseTimer = setTimeout(() => {
+    phaseTimer = null;
+    advance();
+    broadcast();
+  }, delay);
+  phaseTimer.unref?.();
 }
 function broadcast() {
   const message = `data: ${JSON.stringify(snapshot())}\n\n`;
   for (const client of clients) { try { client.write(message); } catch { clients.delete(client); } }
+  schedulePhaseTransition();
 }
 
 function setChat(status, message) { state.chat.status = status; state.chat.message = message; broadcast(); }
@@ -293,7 +309,9 @@ async function disconnectChat() {
 
 function control(input) {
   const now = Date.now();
-  const action = input.action;
+  const action = input?.action;
+  // Starting/stopping replaces the old session; do not replay an expired session first.
+  if (action !== 'start' && action !== 'reset') advance(now);
   if (action === 'start') {
     state.level = [...LEVELS, 'MIX'].includes(input.level) ? input.level : 'MIX';
     state.think = Math.max(3, Math.min(60, Number(input.think) || 10));
@@ -331,6 +349,7 @@ function sendJson(res, code, body) {
 const assets = new Map([
   ['/admin.html', 'text/html; charset=utf-8'], ['/live.html', 'text/html; charset=utf-8'],
   ['/live.js', 'application/javascript; charset=utf-8'],
+  ['/timeline.js', 'application/javascript; charset=utf-8'], ['/live-dark.css', 'text/css; charset=utf-8'],
   ['/music.mp3', 'audio/mpeg'], ['/tick.mp3', 'audio/mpeg'], ['/reveal.mp3', 'audio/mpeg'], ['/next.mp3', 'audio/mpeg'],
   ['/assets/chill-loop.m4a', 'audio/mp4'],
   ['/assets/answer-chime.m4a', 'audio/mp4'],
@@ -385,8 +404,10 @@ const server = http.createServer((req, res) => {
     res.end(bytes);
   });
 });
+server.on('close', () => { if (phaseTimer) clearTimeout(phaseTimer); phaseTimer = null; });
 if (require.main === module) {
-  setInterval(() => { advance(); broadcast(); }, 200);
+  const heartbeat = setInterval(() => { advance(); broadcast(); }, 200);
+  server.on('close', () => clearInterval(heartbeat));
   server.on('error', error => { console.error(error.code === 'EADDRINUSE' ? `Cổng ${PORT} đang được sử dụng.` : error); process.exit(1); });
   server.listen(PORT, HOST, () => {
     console.log(`TRANG ĐIỀU KHIỂN • http://127.0.0.1:${PORT}/admin.html`);

@@ -56,16 +56,16 @@ function box(tag, cls, text) {
 }
 function avatar(player, cls) {
   const holder = box('span', cls, '');
-  const initial = Array.from((player?.name || player?.username || '?').trim())[0]?.toUpperCase() || '?';
-  holder.textContent = initial;
-  if (player?.avatar) {
-    const image = document.createElement('img');
-    image.src = player.avatar;
-    image.alt = '';
-    image.referrerPolicy = 'no-referrer';
-    image.onerror = () => image.remove();
-    holder.append(image);
-  }
+  const fallback = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#18354e"/><circle cx="32" cy="24" r="12" fill="#a2bfd3"/><path d="M8 64v-6a24 24 0 0 1 48 0v6" fill="#a2bfd3"/></svg>');
+  const image = document.createElement('img');
+  image.alt = '';
+  image.referrerPolicy = 'no-referrer';
+  image.onerror = () => {
+    image.onerror = null;
+    image.src = fallback;
+  };
+  image.src = player?.avatar || fallback;
+  holder.append(image);
   return holder;
 }
 function speechVoice() {
@@ -119,8 +119,14 @@ let lastQuestionSpeech = '';
 let lastCorrectSoundKey = '';
 let lastLeadersView = '', lastAnswersView = '', lastChoicesView = '', lastOutroView = '';
 let lastScreenView = '';
+const displayTimeline = QuizTimeline.createDisplayTimeline();
+function updateDisplay(now) {
+  const view = displayTimeline.current(now);
+  if (!view || (view.state === state && view.received === received)) return;
+  state = view.state; received = view.received;
+  render(state);
+}
 function render(s) {
-  state = s; received = performance.now(); $('disconnect').hidden = true;
   // Clock packets arrive every 200 ms; only rebuild content when it changes.
   const screenView = JSON.stringify({ ...s, remaining: undefined, serverNow: undefined });
   if (screenView === lastScreenView) return;
@@ -189,6 +195,7 @@ function render(s) {
     $('meaning').textContent = 'Sẵn sàng học tiếng Anh?'; $('choices').replaceChildren(); lastChoicesView = '';
     $('question-count').textContent = 'CÂU 0 / 15'; $('answer-line').textContent = 'Chờ bắt đầu từ trang điều khiển';
     $('footer-state').textContent = 'Đang chờ bắt đầu'; sounds.music.pause();
+    $('timer-label').textContent = 'CHỜ BẮT ĐẦU';
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     speechActive = false;
     if (previewEnglish) speakEnglish('person');
@@ -220,8 +227,8 @@ function render(s) {
   $('answer-line').replaceChildren();
   if (revealed) $('answer-line').append('Đáp án  ', box('strong', '', `${s.question.correctOption} · ${word.toUpperCase()}`));
   else $('answer-line').textContent = 'Bình luận A, B, C hoặc D · Không phân biệt hoa/thường';
-  $('notice').textContent = revealed ? 'Đáp án đúng · Chuẩn bị câu tiếp theo' : s.phase === 'outro' ? 'Chúc mừng những người chơi xuất sắc!' : 'Trả lời đúng: +10 điểm · Đúng đầu tiên: +13 điểm';
-  $('footer-state').textContent = s.phase === 'think' ? 'Đang nhận đáp án' : s.phase === 'answer' ? 'Đang hiện đáp án' : 'Tổng kết';
+  $('notice').textContent = s.status === 'paused' ? 'Đã tạm dừng · Chưa chấm điểm' : revealed ? 'Chuẩn bị câu tiếp theo!' : s.phase === 'outro' ? 'Chúc mừng những người chơi xuất sắc!' : 'Trả lời đúng: +10 điểm · Đúng đầu tiên: +13 điểm';
+  $('footer-state').textContent = s.status === 'paused' ? 'Tạm dừng' : s.phase === 'think' ? 'Đang nhận đáp án' : s.phase === 'answer' ? 'Đang hiện đáp án' : 'Tổng kết';
   if (s.revision !== lastRevision) {
     if (lastRevision !== -1 && s.status === 'running') {
       if (revealed) play('reveal');
@@ -261,13 +268,17 @@ function smoothCountdown(s, now, packetAt) {
 }
 const timerFill = $('fill'), timerSeconds = $('seconds'), timerLabel = $('timer-label');
 function frame() {
+  const now = performance.now();
+  // Paint the answer at the deadline even while the next SSE packet is delayed.
+  updateDisplay(now);
   if (state?.question) {
-    const remain = smoothCountdown(state, performance.now(), received);
+    const remain = smoothCountdown(state, now, received);
     const thinking = state.phase === 'think';
     const timed = thinking || state.phase === 'answer';
     timerFill.style.transform = `scaleX(${timed ? Math.min(1, remain / (state.duration || 1)) : 0})`;
     const seconds = timed ? `${Math.ceil(remain)}s` : '0s';
-    const label = thinking ? 'THỜI GIAN TRẢ LỜI' : state.phase === 'answer' ? 'ĐÁP ÁN' : 'TỔNG KẾT';
+    const label = state.status === 'paused' ? 'ĐÃ TẠM DỪNG' : thinking ? 'THỜI GIAN TRẢ LỜI'
+      : state.phase === 'answer' ? remain > 0 ? 'ĐÁP ÁN' : 'ĐANG CHUYỂN CÂU' : 'TỔNG KẾT';
     if (timerSeconds.textContent !== seconds) timerSeconds.textContent = seconds;
     if (timerLabel.textContent !== label) timerLabel.textContent = label;
     if (thinking && state.status === 'running') {
@@ -283,5 +294,12 @@ function frame() {
 }
 requestAnimationFrame(frame);
 const events = new EventSource('/events');
-events.onmessage = event => { try { render(JSON.parse(event.data)); } catch (error) { console.error(error); } };
+events.onmessage = event => {
+  try {
+    const now = performance.now();
+    displayTimeline.receive(JSON.parse(event.data), now);
+    $('disconnect').hidden = true;
+    updateDisplay(now);
+  } catch (error) { console.error(error); }
+};
 events.onerror = () => { $('disconnect').hidden = false; sounds.music.pause(); };
