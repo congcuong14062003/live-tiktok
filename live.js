@@ -118,8 +118,15 @@ let lastVoicePreviewRevision = null;
 let lastQuestionSpeech = '';
 let lastCorrectSoundKey = '';
 let lastLeadersView = '', lastAnswersView = '', lastChoicesView = '', lastOutroView = '';
+let lastScreenView = '';
 function render(s) {
   state = s; received = performance.now(); $('disconnect').hidden = true;
+  // Clock packets arrive every 200 ms; only rebuild content when it changes.
+  const screenView = JSON.stringify({ ...s, remaining: undefined, serverNow: undefined });
+  if (screenView === lastScreenView) return;
+  lastScreenView = screenView;
+  $('fill').parentElement.classList.toggle('answer', s.phase === 'answer');
+  $('timer-label').parentElement.classList.toggle('answer', s.phase === 'answer');
   const previewEnglish = lastVoicePreviewRevision !== null && s.voicePreviewRevision !== lastVoicePreviewRevision;
   lastVoicePreviewRevision = s.voicePreviewRevision;
   const leaders = s.leaderboard || [];
@@ -213,8 +220,8 @@ function render(s) {
   $('answer-line').replaceChildren();
   if (revealed) $('answer-line').append('Đáp án  ', box('strong', '', `${s.question.correctOption} · ${word.toUpperCase()}`));
   else $('answer-line').textContent = 'Bình luận A, B, C hoặc D · Không phân biệt hoa/thường';
-  $('notice').textContent = revealed ? 'Hết giờ · Đã khóa điểm câu này' : s.phase === 'outro' ? 'Chúc mừng những người chơi xuất sắc!' : 'Trả lời đúng: +10 điểm · Đúng đầu tiên: +13 điểm';
-  $('footer-state').textContent = s.phase === 'think' ? 'Đang nhận đáp án' : s.phase === 'answer' ? 'Đã khóa điểm' : 'Tổng kết';
+  $('notice').textContent = revealed ? 'Đáp án đúng · Chuẩn bị câu tiếp theo' : s.phase === 'outro' ? 'Chúc mừng những người chơi xuất sắc!' : 'Trả lời đúng: +10 điểm · Đúng đầu tiên: +13 điểm';
+  $('footer-state').textContent = s.phase === 'think' ? 'Đang nhận đáp án' : s.phase === 'answer' ? 'Đang hiện đáp án' : 'Tổng kết';
   if (s.revision !== lastRevision) {
     if (lastRevision !== -1 && s.status === 'running') {
       if (revealed) play('reveal');
@@ -235,19 +242,42 @@ function render(s) {
   else if (s.status !== 'running' || s.phase === 'outro') sounds.music.pause();
   if (previewEnglish) speakEnglish(word);
 }
+const countdown = { key: '', value: 0, at: 0 };
+function smoothCountdown(s, now, packetAt) {
+  const target = Math.max(0, s.remaining - (s.status === 'running' ? Math.max(0, now - packetAt) / 1000 : 0));
+  const key = `${s.match}|${s.questionNumber}|${s.phase}|${s.phaseStart}|${s.status}|${s.duration}`;
+  const elapsed = Math.max(0, now - countdown.at) / 1000;
+  if (key !== countdown.key || elapsed > 0.5 || s.status !== 'running') {
+    // Snap on real phase changes and after returning from a background tab.
+    countdown.value = target;
+  } else {
+    // Ease packet jitter into the local clock without letting the bar grow back.
+    const predicted = Math.max(0, countdown.value - elapsed);
+    const corrected = predicted + (target - predicted) * -Math.expm1(-elapsed / 0.25);
+    countdown.value = Math.max(0, Math.min(countdown.value, corrected));
+  }
+  countdown.key = key; countdown.at = now;
+  return countdown.value;
+}
+const timerFill = $('fill'), timerSeconds = $('seconds'), timerLabel = $('timer-label');
 function frame() {
   if (state?.question) {
-    let remain = state.remaining;
-    if (state.status === 'running') remain -= Math.max(0, performance.now() - received) / 1000;
-    remain = Math.max(0, remain);
+    const remain = smoothCountdown(state, performance.now(), received);
     const thinking = state.phase === 'think';
-    $('fill').style.transform = `scaleX(${thinking ? Math.min(1, remain / (state.duration || 1)) : 0})`;
-    $('seconds').textContent = thinking ? `${Math.ceil(remain)}s` : '0s';
-    $('timer-label').textContent = thinking ? 'THỜI GIAN TRẢ LỜI' : state.phase === 'answer' ? 'ĐÃ KHÓA ĐIỂM' : 'TỔNG KẾT';
+    const timed = thinking || state.phase === 'answer';
+    timerFill.style.transform = `scaleX(${timed ? Math.min(1, remain / (state.duration || 1)) : 0})`;
+    const seconds = timed ? `${Math.ceil(remain)}s` : '0s';
+    const label = thinking ? 'THỜI GIAN TRẢ LỜI' : state.phase === 'answer' ? 'ĐÁP ÁN' : 'TỔNG KẾT';
+    if (timerSeconds.textContent !== seconds) timerSeconds.textContent = seconds;
+    if (timerLabel.textContent !== label) timerLabel.textContent = label;
     if (thinking && state.status === 'running') {
       const tick = Math.ceil(remain);
       if (tick !== lastTick) { if (tick > 0 && tick <= 5 && lastTick !== -1) softTick(tick); lastTick = tick; }
     }
+  } else {
+    countdown.key = '';
+    timerFill.style.transform = 'scaleX(0)';
+    if (timerSeconds.textContent !== '0s') timerSeconds.textContent = '0s';
   }
   requestAnimationFrame(frame);
 }

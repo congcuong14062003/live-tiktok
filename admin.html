@@ -35,6 +35,7 @@
             <div><label for="breaktime">Tổng kết sau 15 câu</label><input id="breaktime" type="number" min="0" max="30" value="18"></div>
           </div>
           <p class="hint">Mỗi hiệp 15 câu. Trả lời đúng được 10 điểm, người đúng đầu tiên được 13 điểm. Popup top 3 hiện 15–30 giây; đặt 0 để bỏ qua.</p>
+          <p class="hint">Hết giờ là hiện đáp án, mặc định 3 giây. Trong thời gian hiện đáp án, bình luận vẫn được chấm cho câu hiện tại. Cấu hình áp dụng khi Bắt đầu / Làm lại.</p>
           <div class="actions"><button class="primary" id="start">▶ Bắt đầu / Làm lại</button><button id="pause">Ⅱ Tạm dừng</button><button id="resume">▷ Tiếp tục</button><button id="next">→ Câu tiếp</button><button id="reset">↺ Dừng</button><button id="preview-voice">🔊 Thử phát âm tiếng Anh</button></div>
           <div class="status" id="status" role="status">Đang kết nối server…</div>
           <p class="hint" id="voice-status">Giọng phát âm tiếng Anh: đang chờ màn hình LIVE.</p>
@@ -42,7 +43,7 @@
         <div class="panel">
           <h2>Kết nối bình luận TikTok</h2>
           <p class="hint">Bắt đầu phát LIVE trên TikTok trước, sau đó bấm kết nối. Khi hiện “Đã kết nối”, đáp án trong bình luận sẽ được chấm tự động.</p>
-          <div class="chat-grid"><div><label for="username">Tên kênh TikTok</label><input id="username" value="aimoingay.tips" autocomplete="off"></div><button class="primary" id="connect-chat">Kết nối</button><button id="disconnect-chat">Ngắt</button></div>
+          <div class="chat-grid"><div><label for="username">Tên kênh TikTok</label><input id="username" value="studytomaster.site" autocomplete="off"></div><button class="primary" id="connect-chat">Kết nối</button><button id="disconnect-chat">Ngắt</button></div>
           <div class="chat-status" id="chat-status">Chưa kết nối.</div><p class="muted" id="chat-count">Đã nhận 0 bình luận thật.</p><p class="muted" id="chat-lag">Độ trễ TikTok → app: chưa đo được.</p><p class="muted" id="last-comment">Chưa thấy bình luận nào từ TikTok.</p>
           <p class="hint">Bộ đọc chat không chính thức dùng dịch vụ ký kết nối bên thứ ba. Không nhập mật khẩu hoặc cookie TikTok vào app.</p>
         </div>
@@ -92,7 +93,7 @@
       const state = JSON.parse(event.data);
       $('number').textContent = state.question ? state.questionNumber : '—';
       $('running').textContent = state.status === 'running' ? 'Đang chạy' : state.status === 'paused' ? 'Tạm dừng' : 'Chưa chạy';
-      $('status').textContent = state.question ? `Hiệp ${state.match} · câu ${state.questionNumber}/15 • ${state.question.level} • ${state.phase === 'think' ? 'đang nhận đáp án' : state.phase === 'answer' ? 'đã khóa điểm' : 'tổng kết'} • còn ${Math.ceil(state.remaining)} giây` : 'Sẵn sàng. Chọn cấu hình rồi nhấn Bắt đầu.';
+      $('status').textContent = state.question ? `Hiệp ${state.match} · câu ${state.questionNumber}/15 • ${state.question.level} • ${state.phase === 'think' ? 'đang nhận đáp án' : state.phase === 'answer' ? 'đang hiện đáp án, vẫn chấm điểm' : 'tổng kết'} • còn ${Math.ceil(state.remaining)} giây` : 'Sẵn sàng. Chọn cấu hình rồi nhấn Bắt đầu.';
       $('current-answer').textContent=state.question?`${state.question.correctOption} · ${state.question.word.toUpperCase()}`:'—';
       $('voice-status').textContent=state.voice?.available?`Giọng phát âm tiếng Anh: ${state.voice.name}`:state.voice?.supported?'Chưa tìm thấy giọng tiếng Anh trong trình duyệt LIVE; hãy bấm Thử phát âm để nghe thực tế.':'Trình duyệt LIVE chưa báo hỗ trợ phát âm.';
       $('chat-status').textContent=state.chat.message;

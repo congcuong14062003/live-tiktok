@@ -130,7 +130,7 @@ const state = {
   status: 'idle', phase: 'idle', level: 'MIX', think: 10, reveal: 3, breaktime: 18,
   question: null, questionNumber: 0, match: 1, phaseStart: Date.now(), phaseDuration: 0,
   pausedAt: 0, revision: 0, voicePreviewRevision: 0, voice: { supported: false, available: false, name: '' }, previous: null, answers: [], scores: {}, firstCorrect: null,
-  chat: { status: 'disconnected', username: 'aimoingay.tips', message: 'Chưa kết nối bình luận TikTok.', received: 0, lastCommentAt: null, deliveryLagMs: null, lastComment: null },
+  chat: { status: 'disconnected', username: 'studytomaster.site', message: 'Chưa kết nối bình luận TikTok.', received: 0, lastCommentAt: null, deliveryLagMs: null, lastComment: null },
 };
 let correctThisQuestion = new Set();
 let connection = null, reconnectTimer = null, shouldConnect = false;
@@ -174,7 +174,7 @@ function receiveComment(input, broadcastNow = true) {
   const avatar = safeAvatarUrl(input.avatar);
   const content = String(input.content || '').replace(/[\r\n\t]/g, ' ').trim().slice(0, 60);
   if (!id || !content) return false;
-  const open = Boolean(state.question && state.status === 'running' && state.phase === 'think');
+  const open = Boolean(state.question && state.status === 'running' && (state.phase === 'think' || state.phase === 'answer'));
   const selected = answerKey(content);
   const correct = open && selected === state.question.correctOption;
   let points = 0;
